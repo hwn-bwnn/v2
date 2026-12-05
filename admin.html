@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DETRIX ADMIN — QUẢN LÝ KEY</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{background:#0b0f19;color:#e2e8f0;min-height:100vh;padding:20px}
+img{-webkit-user-drag:none}
+
+/* Đăng nhập */
+#login-gate{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at top,#172036,#070a12 75%);display:flex;align-items:center;justify-content:center;padding:18px}
+.login-card{width:min(94vw,380px);background:#131a2a;border:1px solid #1e293b;border-radius:18px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.75);display:flex;flex-direction:column;gap:14px}
+.login-title{font-size:19px;font-weight:700;color:#38bdf8;text-align:center}
+.login-sub{font-size:13px;color:#94a3b8;text-align:center;line-height:1.5}
+.login-input{width:100%;background:#0b0f19;color:#fff;border:1px solid #334155;border-radius:10px;padding:11px 13px;font-size:14px;outline:none}
+.login-input:focus{border-color:#38bdf8}
+.login-btn{width:100%;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:700;cursor:pointer}
+.login-err{min-height:18px;font-size:13px;color:#f87171;text-align:center}
+
+#admin-app{display:none}
+.wrap{max-width:1060px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+
+.topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:#131a2a;border:1px solid #1e293b;border-radius:16px;padding:16px 20px}
+.title{font-size:19px;font-weight:700;color:#38bdf8}
+.sub{font-size:12.5px;color:#94a3b8;margin-top:4px}
+.top-actions{display:flex;gap:10px}
+.btn-refresh{background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.btn-refresh:hover{background:#334155}
+.btn-logout{background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.4);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.btn-logout:hover{background:rgba(239,68,68,.3)}
+
+/* Tabs */
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab-btn{background:#131a2a;border:1px solid #1e293b;color:#cbd5e1;border-radius:12px;padding:10px 18px;font-size:13.5px;font-weight:700;cursor:pointer;transition:.18s}
+.tab-btn:hover{border-color:#38bdf8;color:#e0f2fe}
+.tab-btn.active{background:linear-gradient(135deg,#0284c7,#38bdf8);border-color:transparent;color:#fff;box-shadow:0 8px 22px rgba(56,189,248,.28)}
+
+.card{background:#131a2a;border:1px solid #1e293b;border-radius:16px;padding:18px 20px}
+.card-title{font-size:15.5px;font-weight:700;color:#f8fafc}
+.card-title .hint{font-size:12px;color:#94a3b8;font-weight:500;margin-left:6px}
+
+.gen-block{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.gen-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;background:#0e1522;border:1px solid #1e293b;border-radius:12px}
+.gen-row .row-label{font-size:12.5px;font-weight:700;color:#7dd3fc;min-width:104px}
+select,input{background:#0b0f19;color:#fff;border:1px solid #334155;border-radius:10px;padding:10px 12px;font-size:14px;outline:none;font-family:inherit}
+select:focus,input:focus{border-color:#38bdf8}
+input[type=number]{width:96px}
+.btn-create{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn-create:hover{filter:brightness(1.08)}
+.btn-create.alt{background:linear-gradient(135deg,#7c3aed,#a855f7)}
+.mini-note{font-size:11.5px;color:#64748b}
+
+.created-box{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.created-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#7dd3fc;font-weight:700}
+.created-item{background:#0b1220;border:1px solid #0284c7;border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:ui-monospace,monospace;font-size:14px;flex-wrap:wrap}
+.created-item .ci-left{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.created-item .pkg-tag{font-size:11px;font-family:inherit;color:#94a3b8;font-weight:600}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:860px){.grid-2{grid-template-columns:1fr}}
+
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.key-list{display:flex;flex-direction:column;gap:10px;max-height:460px;overflow-y:auto;padding-right:2px}
+.key-row{background:#0c1220;border:1px solid #1e293b;border-radius:12px;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.key-code{font-family:ui-monospace,monospace;font-size:14px;font-weight:700;color:#7dd3fc;letter-spacing:.4px}
+.key-meta{font-size:12px;color:#94a3b8;margin-top:4px;line-height:1.45}
+.key-meta code{font-size:11px;color:#cbd5e1;background:#0b0f19;padding:1px 5px;border-radius:5px}
+.rem-tag{display:inline-block;margin-top:5px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.15);color:#38bdf8;border:1px solid rgba(56,189,248,.35)}
+.rem-perm{background:rgba(74,222,128,.15);color:#4ade80;border-color:rgba(74,222,128,.35)}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn-copy{background:rgba(56,189,248,.14);color:#7dd3fc;border:1px solid rgba(56,189,248,.45);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:.18s}
+.btn-copy:hover{background:rgba(56,189,248,.28);color:#e0f2fe}
+.btn-copy.ok{background:rgba(74,222,128,.22);color:#4ade80;border-color:rgba(74,222,128,.5)}
+.btn-del{background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.45);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn-del:hover{background:rgba(239,68,68,.32);color:#fff}
+.empty{color:#64748b;font-size:13px;padding:12px 0}
+
+/* Lịch sử game */
+.chip-group{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.chip{background:#0e1522;border:1px solid #26364d;color:#cbd5e1;border-radius:11px;padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer;transition:.18s;display:flex;align-items:center;gap:8px}
+.chip:hover{border-color:#38bdf8;color:#e0f2fe}
+.chip.active{background:linear-gradient(135deg,#0284c7,#38bdf8);border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(56,189,248,.3)}
+.chip .dot-maint{width:7px;height:7px;border-radius:50%;background:#ef4444;box-shadow:0 0 6px rgba(239,68,68,.8)}
+.chip .dot-live{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 6px rgba(74,222,128,.8)}
+.step-label{font-size:12px;font-weight:700;letter-spacing:.6px;color:#64748b;text-transform:uppercase;margin-top:16px}
+
+.hist-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.stat-line{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.stat-pill{font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;background:#0e1522;border:1px solid #26364d;color:#94a3b8}
+.stat-pill b{color:#e2e8f0}
+.stat-pill.green{color:#4ade80;border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.1)}
+.stat-pill.red{color:#f87171;border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.1)}
+
+.table-wrap{overflow-x:auto;border:1px solid #1e293b;border-radius:12px;max-height:62vh;overflow-y:auto}
+table.hist{width:100%;border-collapse:collapse;font-size:13.5px;min-width:520px}
+table.hist thead th{position:sticky;top:0;background:#182236;color:#94a3b8;font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;text-align:left;padding:11px 14px;border-bottom:1px solid #26364d;z-index:2}
+table.hist td{padding:10px 14px;border-bottom:1px solid rgba(38,54,77,.55);color:#e2e8f0}
+table.hist tbody tr:hover{background:rgba(56,189,248,.06)}
+table.hist tbody tr:last-child td{border-bottom:none}
+.tai{color:#ff6b6b;font-weight:800}
+.xiu{color:#38bdf8;font-weight:800}
+.cho-txt{color:#94a3b8;font-weight:600}
+.badge-nx{display:inline-block;font-size:12.5px;font-weight:800;padding:4px 12px;border-radius:8px;letter-spacing:.3px;color:#fff}
+.badge-nx.dung{background:#16a34a}
+.badge-nx.sai{background:#dc2626}
+.badge-nx.cho{background:#ca8a04}
+.hist-empty{padding:26px 14px;text-align:center;color:#64748b;font-size:13px}
+
+/* Toast */
+#adt-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#0f2b3d;border:1px solid #38bdf8;
+  color:#e0f2fe;font-size:13px;font-weight:600;padding:11px 20px;border-radius:12px;opacity:0;pointer-events:none;
+  transition:.25s;z-index:80;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+#adt-toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="login-gate">
+  <div class="login-card">
+    <div class="login-title">DETRIX ADMIN AUTH</div>
+    <div class="login-sub">Nhập mật khẩu quản trị để truy cập bảng điều khiển</div>
+    <input id="admin-pass-input" class="login-input" type="password" placeholder="Mật khẩu admin" autocomplete="current-password">
+    <button id="admin-login-btn" class="login-btn" type="button">ĐĂNG NHẬP</button>
+    <div id="admin-login-err" class="login-err"></div>
+  </div>
+</div>
+
+<div id="admin-app">
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <div class="title">DETRIX ADMIN — QUẢN LÝ KEY</div>
+        <div class="sub">Định dạng key: Detrix-XXX-XXX-XXX · Tự động xoá khi hết hạn · Khoá 1 thiết bị</div>
+      </div>
+      <div class="top-actions">
+        <button class="btn-refresh" id="btn-refresh" type="button">Làm mới</button>
+        <button class="btn-logout" id="btn-logout" type="button">Đăng xuất</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-btn-keys" type="button">Quản lý key</button>
+      <button class="tab-btn" id="tab-btn-games" type="button">Lịch sử các game</button>
+    </div>
+
+    <!-- ================= TAB KEY ================= -->
+    <div id="tab-keys">
+      <div class="card">
+        <div class="card-title">Tạo key mới</div>
+        <div class="gen-block">
+          <div class="gen-row">
+            <span class="row-label">Theo gói</span>
+            <select id="pkg-select">
+              <option value="12h">12h / 15k</option>
+              <option value="1d">1d / 25k</option>
+              <option value="3d">3d / 50k</option>
+              <option value="7d">7d / 100k</option>
+              <option value="vinhvien">Vĩnh viễn / 350k</option>
+            </select>
+            <input id="count-input" type="number" min="1" max="50" value="1" title="Số lượng key">
+            <button class="btn-create" id="btn-create" type="button">+ Tạo key</button>
+            <span class="mini-note">Số lượng tối đa 50 key / lần</span>
+          </div>
+
+          <div class="gen-row">
+            <span class="row-label">Theo giờ</span>
+            <input id="hours-input" type="number" min="1" max="8760" value="6" placeholder="Số giờ" title="Số giờ của key">
+            <span class="mini-note">giờ</span>
+            <input id="hours-count-input" type="number" min="1" max="50" value="1" title="Số lượng key muốn tạo">
+            <button class="btn-create alt" id="btn-create-hours" type="button">+ Tạo key theo giờ</button>
+          </div>
+        </div>
+        <div class="created-box" id="created-box"></div>
+      </div>
+
+      <div class="grid-2" style="margin-top:16px">
+        <div class="card">
+          <div class="list-head">
+            <div class="card-title">Key chưa dùng <span class="hint">(<span id="count-unused">0</span>)</span></div>
+            <button class="btn-copy" id="btn-copy-unused" type="button">Sao chép tất cả</button>
+          </div>
+          <div class="key-list" id="list-unused"></div>
+        </div>
+
+        <div class="card">
+          <div class="list-head">
+            <div class="card-title">Key đã dùng <span class="hint">(<span id="count-used">0</span>)</span></div>
+            <button class="btn-copy" id="btn-copy-used" type="button">Sao chép tất cả</button>
+          </div>
+          <div class="key-list" id="list-used"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TAB LỊCH SỬ GAME ================= -->
+    <div id="tab-games" style="display:none">
+      <div class="card">
+        <div class="card-title">Lịch sử các game</div>
+        <div class="step-label">1 · Chọn game</div>
+        <div class="chip-group" id="game-chips"></div>
+        <div class="step-label">2 · Chọn bàn</div>
+        <div class="chip-group" id="table-chips"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="hist-bar">
+          <div class="card-title" id="hist-title">Chưa chọn game</div>
+          <button class="btn-refresh" id="btn-hist-refresh" type="button">Tải lại</button>
+        </div>
+        <div class="stat-line" id="hist-stats"></div>
+        <div class="table-wrap">
+          <table class="hist">
+            <thead>
+              <tr><th style="width:110px">Phiên</th><th style="width:130px">Dự đoán</th><th style="width:130px">Kết quả</th><th>Nhận xét</th></tr>
+            </thead>
+            <tbody id="hist-body">
+              <tr><td colspan="4" class="hist-empty">Chọn game và bàn để xem lịch sử.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="adt-toast"></div>
+
+<script>
+const ADMIN_TOKEN_KEY = "detrix_admin_token";
+
+const loginGate = document.getElementById("login-gate");
+const adminApp = document.getElementById("admin-app");
+const adminPassInput = document.getElementById("admin-pass-input");
+const adminLoginBtn = document.getElementById("admin-login-btn");
+const adminLoginErr = document.getElementById("admin-login-err");
+const btnLogout = document.getElementById("btn-logout");
+
+const pkgSelect = document.getElementById("pkg-select");
+const countInput = document.getElementById("count-input");
+const hoursInput = document.getElementById("hours-input");
+const hoursCountInput = document.getElementById("hours-count-input");
+const btnCreate = document.getElementById("btn-create");
+const btnCreateHours = document.getElementById("btn-create-hours");
+const btnRefresh = document.getElementById("btn-refresh");
+const createdBox = document.getElementById("created-box");
+const listUnused = document.getElementById("list-unused");
+const listUsed = document.getElementById("list-used");
+const countUnused = document.getElementById("count-unused");
+const countUsed = document.getElementById("count-used");
+
+const tabBtnKeys = document.getElementById("tab-btn-keys");
+const tabBtnGames = document.getElementById("tab-btn-games");
+const tabKeys = document.getElementById("tab-keys");
+const tabGames = document.getElementById("tab-games");
+
+const gameChips = document.getElementById("game-chips");
+const tableChips = document.getElementById("table-chips");
+const histTitle = document.getElementById("hist-title");
+const histStats = document.getElementById("hist-stats");
+const histBody = document.getElementById("hist-body");
+const btnHistRefresh = document.getElementById("btn-hist-refresh");
+
+let refreshInterval = null;
+let cachedUnused = [];
+let cachedUsed = [];
+let gamesConfig = [];
+let selGame = null;
+let selTable = null;
+
+/* ---------- Thông báo ---------- */
+let toastTimer = null;
+const toastEl = document.getElementById("adt-toast");
+function adToast(msg) {
+  if (!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+}
+
+/* ---------- Copy ---------- */
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    ta.style.left = "-1000px";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+
+function flashCopyBtn(btn, ok) {
+  if (!btn) return;
+  const old = btn.textContent;
+  btn.textContent = ok ? "✓ Đã chép" : "✗ Lỗi";
+  btn.classList.toggle("ok", !!ok);
+  setTimeout(() => { btn.textContent = old; btn.classList.remove("ok"); }, 1400);
+}
+
+/* ---------- Auth ---------- */
+function getToken() { return sessionStorage.getItem(ADMIN_TOKEN_KEY) || ""; }
+
+function showLogin(msg) {
+  if (refreshInterval) { clearInterval(refreshInterval); refreshInterval = null; }
+  sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  adminApp.style.display = "none";
+  loginGate.style.display = "flex";
+  if (msg) adminLoginErr.textContent = msg;
+}
+
+function showDashboard() {
+  loginGate.style.display = "none";
+  adminApp.style.display = "block";
+  adminLoginErr.textContent = "";
+  loadKeys();
+  loadGamesConfig();
+  if (!refreshInterval) refreshInterval = setInterval(loadKeys, 10000);
+}
+
+async function adminFetch(url, opts = {}) {
+  const token = getToken();
+  const headers = Object.assign({}, opts.headers || {}, { "x-admin-token": token });
+  const res = await fetch(url, Object.assign({}, opts, { headers }));
+  if (res.status === 401) {
+    showLogin("Phiên đăng nhập hết hạn, vui lòng nhập lại mật khẩu.");
+    throw new Error("Unauthorized");
+  }
+  return res;
+}
+
+adminLoginBtn.addEventListener("click", async () => {
+  const pw = adminPassInput.value;
+  if (!pw) { adminLoginErr.textContent = "Vui lòng nhập mật khẩu."; return; }
+  adminLoginBtn.disabled = true;
+  adminLoginErr.textContent = "Đang xác thực...";
+  try {
+    const res = await fetch("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: pw })
+    });
+    const data = await res.json();
+    if (data.ok && data.token) {
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, data.token);
+      adminPassInput.value = "";
+      showDashboard();
+    } else {
+      adminLoginErr.textContent = data.error || "Sai mật khẩu.";
+    }
+  } catch (e) {
+    adminLoginErr.textContent = "Lỗi kết nối máy chủ.";
+  } finally {
+    adminLoginBtn.disabled = false;
+  }
+});
+
+adminPassInput.addEventListener("keydown", e => { if (e.key === "Enter") adminLoginBtn.click(); });
+btnLogout.addEventListener("click", () => { adminPassInput.value = ""; showLogin(""); });
+
+/* ---------- Tabs ---------- */
+tabBtnKeys.addEventListener("click", () => {
+  tabBtnKeys.classList.add("active"); tabBtnGames.classList.remove("active");
+  tabKeys.style.display = "block"; tabGames.style.display = "none";
+});
+tabBtnGames.addEventListener("click", () => {
+  tabBtnGames.classList.add("active"); tabBtnKeys.classList.remove("active");
+  tabKeys.style.display = "none"; tabGames.style.display = "block";
+  if (!gamesConfig.length) loadGamesConfig();
+});
+/* ---------- Xoá / render key ---------- */
+async function deleteKey(code) {
+  if (!confirm("Xoá key " + code + " ?")) return;
+  try {
+    const res = await adminFetch("/api/admin/keys/" + encodeURIComponent(code), { method: "DELETE" });
+    const data = await res.json();
+    if (data.ok) { await loadKeys(); adToast("Đã xoá key."); }
+    else alert(data.error || "Không thể xoá key.");
+  } catch (e) {}
+}
+
+function renderUnused(items) {
+  cachedUnused = items || [];
+  countUnused.textContent = cachedUnused.length;
+  if (!cachedUnused.length) {
+    listUnused.innerHTML = '<div class="empty">Không có key chưa dùng.</div>';
+    return;
+  }
+  listUnused.innerHTML = cachedUnused.map(item => `
+    <div class="key-row">
+      <div>
+        <div class="key-code">${item.key}</div>
+        <div class="key-meta">Gói: <b>${item.pkgLabel}</b> · Trạng thái: Chưa kích hoạt</div>
+      </div>
+      <div class="row-actions">
+        <button class="btn-copy" type="button" data-copy="${item.key}">Sao chép</button>
+        <button class="btn-del" type="button" data-del="${item.key}">Xoá key</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderUsed(items) {
+  cachedUsed = items || [];
+  countUsed.textContent = cachedUsed.length;
+  if (!cachedUsed.length) {
+    listUsed.innerHTML = '<div class="empty">Không có key đang sử dụng.</div>';
+    return;
+  }
+  listUsed.innerHTML = cachedUsed.map(item => {
+    const remBadge = item.isPermanent
+      ? `<span class="rem-tag rem-perm">Vĩnh viễn</span>`
+      : `<span class="rem-tag">Còn ${item.remainingHours} giờ</span>`;
+    return `
+      <div class="key-row">
+        <div>
+          <div class="key-code">${item.key}</div>
+          <div class="key-meta">Gói: <b>${item.pkgLabel}</b> · Thiết bị: <code>${item.deviceId}</code></div>
+          ${remBadge}
+        </div>
+        <div class="row-actions">
+          <button class="btn-copy" type="button" data-copy="${item.key}">Sao chép</button>
+          <button class="btn-del" type="button" data-del="${item.key}">Xoá key</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+document.addEventListener("click", async e => {
+  const copyBtn = e.target.closest("[data-copy]");
+  if (copyBtn) {
+    const ok = await copyText(copyBtn.getAttribute("data-copy"));
+    flashCopyBtn(copyBtn, ok);
+    if (!ok) adToast("Trình duyệt chặn sao chép, hãy copy thủ công.");
+    return;
+  }
+  const btn = e.target.closest("[data-del]");
+  if (btn) deleteKey(btn.getAttribute("data-del"));
+});
+
+document.getElementById("btn-copy-unused").addEventListener("click", async e => {
+  if (!cachedUnused.length) { adToast("Không có key để sao chép."); return; }
+  const ok = await copyText(cachedUnused.map(k => k.key).join("\n"));
+  flashCopyBtn(e.currentTarget, ok);
+  adToast(ok ? `Đã sao chép ${cachedUnused.length} key.` : "Trình duyệt chặn sao chép.");
+});
+
+document.getElementById("btn-copy-used").addEventListener("click", async e => {
+  if (!cachedUsed.length) { adToast("Không có key để sao chép."); return; }
+  const ok = await copyText(cachedUsed.map(k => k.key).join("\n"));
+  flashCopyBtn(e.currentTarget, ok);
+  adToast(ok ? `Đã sao chép ${cachedUsed.length} key.` : "Trình duyệt chặn sao chép.");
+});
+
+async function loadKeys() {
+  try {
+    const res = await adminFetch("/api/admin/keys?_=" + Date.now(), { cache: "no-store" });
+    const data = await res.json();
+    renderUnused(data.unused || []);
+    renderUsed(data.used || []);
+  } catch (e) {}
+}
+
+/* ---------- Tạo key ---------- */
+function renderCreated(created) {
+  if (!created || !created.length) { createdBox.innerHTML = ""; return; }
+  createdBox.innerHTML = `
+    <div class="created-head">
+      <span>Vừa tạo ${created.length} key</span>
+      <button class="btn-copy" id="btn-copy-created" type="button">Sao chép tất cả key vừa tạo</button>
+    </div>
+    ${created.map(c => `
+      <div class="created-item">
+        <span class="ci-left"><b>${c.key}</b> <span class="pkg-tag">— ${c.pkgLabel}</span></span>
+        <span class="row-actions">
+          <button class="btn-copy" type="button" data-copy="${c.key}">Sao chép</button>
+        </span>
+      </div>
+    `).join("")}
+  `;
+  const allBtn = document.getElementById("btn-copy-created");
+  if (allBtn) {
+    allBtn.addEventListener("click", async e => {
+      const ok = await copyText(created.map(c => c.key).join("\n"));
+      flashCopyBtn(e.currentTarget, ok);
+      adToast(ok ? `Đã sao chép ${created.length} key.` : "Trình duyệt chặn sao chép.");
+    });
+  }
+}
+
+btnCreate.addEventListener("click", async () => {
+  btnCreate.disabled = true;
+  try {
+    const res = await adminFetch("/api/admin/keys/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pkg: pkgSelect.value,
+        count: parseInt(countInput.value, 10) || 1
+      })
+    });
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.created)) {
+      renderCreated(data.created);
+      await loadKeys();
+      adToast(`Đã tạo ${data.created.length} key.`);
+    } else {
+      alert(data.error || "Tạo key thất bại.");
+    }
+  } catch (e) {} finally { btnCreate.disabled = false; }
+});
+
+btnCreateHours.addEventListener("click", async () => {
+  const hours = parseInt(hoursInput.value, 10);
+  const count = parseInt(hoursCountInput.value, 10) || 1;
+  if (!hours || hours < 1) { alert("Nhập số giờ hợp lệ (>= 1)."); return; }
+  btnCreateHours.disabled = true;
+  try {
+    const res = await adminFetch("/api/admin/keys/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ hours, count })
+    });
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.created)) {
+      renderCreated(data.created);
+      await loadKeys();
+      adToast(`Đã tạo ${data.created.length} key ${hours} giờ.`);
+    } else {
+      alert(data.error || "Tạo key thất bại.");
+    }
+  } catch (e) {} finally { btnCreateHours.disabled = false; }
+});
+
+btnRefresh.addEventListener("click", () => {
+  if (tabGames.style.display === "block") loadGameHistory();
+  else loadKeys();
+});
+
+/* ================= LỊCH SỬ GAME ================= */
+const OPEN_GAMES = new Set(["lc79", "hitclub", "sunwin", "betvip", "max789"]);
+
+const GAME_FALLBACK = [
+  { key: "lc79", name: "lc79", maintenance: false, tables: [{ key: "md5", label: "MD5" }, { key: "hu", label: "HŨ" }] },
+  { key: "hitclub", name: "hitclub", maintenance: false, tables: [{ key: "md5", label: "MD5" }, { key: "hu", label: "HŨ" }] },
+  { key: "sunwin", name: "sunwin", maintenance: false, tables: [{ key: "taixiu", label: "TÀI XỈU" }, { key: "sicbo", label: "SICBO" }] },
+  { key: "b52", name: "b52", maintenance: true, tables: [{ key: "md5", label: "MD5" }, { key: "hu", label: "HŨ" }] },
+  { key: "betvip", name: "betvip", maintenance: false, tables: [{ key: "md5", label: "MD5" }, { key: "hu", label: "HŨ" }] },
+  { key: "max789", name: "max789", maintenance: false, tables: [{ key: "md5", label: "MD5" }, { key: "hu", label: "HŨ" }] }
+];
+
+function normalizeGames(list) {
+  return (list || []).map(g => {
+    const k = String(g.key || "").toLowerCase();
+    return Object.assign({}, g, {
+      maintenance: OPEN_GAMES.has(k) ? false : !!g.maintenance
+    });
+  });
+}
+
+async function loadGamesConfig() {
+  try {
+    const res = await adminFetch("/api/admin/games?_=" + Date.now(), { cache: "no-store" });
+    const data = await res.json();
+    if (data && Array.isArray(data.games) && data.games.length) gamesConfig = normalizeGames(data.games);
+    else gamesConfig = normalizeGames(GAME_FALLBACK);
+  } catch (e) {
+    gamesConfig = normalizeGames(GAME_FALLBACK);
+  }
+  renderGameChips();
+}
+
+function renderGameChips() {
+  if (!gamesConfig.length) gamesConfig = normalizeGames(GAME_FALLBACK);
+  gameChips.innerHTML = gamesConfig.map(g => `
+    <button class="chip ${selGame === g.key ? "active" : ""}" type="button" data-game="${g.key}">
+      <span class="${g.maintenance ? "dot-maint" : "dot-live"}"></span>${g.name}
+    </button>
+  `).join("");
+  gameChips.querySelectorAll("[data-game]").forEach(chip => {
+    chip.addEventListener("click", () => {
+      selGame = chip.getAttribute("data-game");
+      selTable = null;
+      renderGameChips();
+      renderTableChips();
+      histBody.innerHTML = '<tr><td colspan="4" class="hist-empty">Chọn bàn để xem lịch sử.</td></tr>';
+      histStats.innerHTML = "";
+      histTitle.textContent = "Chưa chọn bàn";
+    });
+  });
+}
+
+function currentGameObj() { return gamesConfig.find(g => g.key === selGame) || null; }
+
+function renderTableChips() {
+  const g = currentGameObj();
+  const tables = (g && g.tables) ? g.tables : [];
+  if (!g) { tableChips.innerHTML = ""; return; }
+  tableChips.innerHTML = tables.map(t => `
+    <button class="chip ${selTable === t.key ? "active" : ""}" type="button" data-table="${t.key}">${t.label}</button>
+  `).join("");
+  tableChips.querySelectorAll("[data-table]").forEach(chip => {
+    chip.addEventListener("click", () => {
+      selTable = chip.getAttribute("data-table");
+      renderTableChips();
+      loadGameHistory();
+    });
+  });
+}
+
+function predictLabel(v) {
+  if (v === "TAI" || v === "T") return '<span class="tai">TÀI</span>';
+  if (v === "XIU" || v === "X") return '<span class="xiu">XỈU</span>';
+  return '<span class="cho-txt">chờ</span>';
+}
+
+function resultLabel(v) {
+  if (v === "TAI" || v === "T") return '<span class="tai">TÀI</span>';
+  if (v === "XIU" || v === "X") return '<span class="xiu">XỈU</span>';
+  return '<span class="cho-txt">chờ</span>';
+}
+
+function nhanXetBadge(correct) {
+  if (correct === true) return '<span class="badge-nx dung">ĐÚNG ✅</span>';
+  if (correct === false) return '<span class="badge-nx sai">SAI ❌</span>';
+  return '<span class="badge-nx cho">chờ</span>';
+}
+
+async function loadGameHistory() {
+  const g = currentGameObj();
+  if (!g || !selTable) return;
+  const tableObj = (g.tables || []).find(t => t.key === selTable) || { key: selTable, label: selTable.toUpperCase() };
+  histTitle.textContent = `${g.name.toUpperCase()} · ${tableObj.label}`;
+  histBody.innerHTML = '<tr><td colspan="4" class="hist-empty">Đang tải...</td></tr>';
+  histStats.innerHTML = "";
+
+  try {
+    const res = await adminFetch(`/api/admin/games/history?game=${encodeURIComponent(g.key)}&table=${encodeURIComponent(selTable)}&limit=200&_=${Date.now()}`, { cache: "no-store" });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "error");
+
+    const rows = data.rows || [];
+    const st = data.stats || {};
+    const isMaint = OPEN_GAMES.has(String(g.key || "").toLowerCase()) ? false : !!data.maintenance;
+
+    histStats.innerHTML = `
+      <span class="stat-pill">Tổng: <b>${st.total || 0}</b></span>
+      <span class="stat-pill green">Đúng: <b>${st.dung || 0}</b></span>
+      <span class="stat-pill red">Sai: <b>${st.sai || 0}</b></span>
+      <span class="stat-pill">Tỷ lệ: <b>${st.rate || "0%"}</b></span>
+      ${data.brain ? `<span class="stat-pill ${data.brain.loseStreak >= 4 ? "red" : ""}">🧠 Sai liên tiếp: <b>${data.brain.loseStreak || 0}/5</b></span>
+      <span class="stat-pill">Reset não: <b>${data.brain.resets || 0}</b>${data.brain.lastResetAt ? " · " + new Date(data.brain.lastResetAt).toLocaleTimeString("vi-VN") : ""}</span>` : ""}
+      ${isMaint ? '<span class="stat-pill red">Game đang bảo trì</span>' : ""}
+    `;
+
+    if (!rows.length) {
+      histBody.innerHTML = `<tr><td colspan="4" class="hist-empty">${isMaint ? "Game đang bảo trì — chưa có dữ liệu phiên." : "Chưa có dữ liệu phiên nào."}</td></tr>`;
+      return;
+    }
+
+    histBody.innerHTML = rows.map(r => `
+      <tr>
+        <td>#${r.session}</td>
+        <td>${predictLabel(r.predict)}</td>
+        <td>${resultLabel(r.actual)}</td>
+        <td>${nhanXetBadge(r.correct)}</td>
+      </tr>
+    `).join("");
+  } catch (e) {
+    histBody.innerHTML = '<tr><td colspan="4" class="hist-empty">Không tải được dữ liệu.</td></tr>';
+  }
+}
+
+btnHistRefresh.addEventListener("click", () => { if (selGame && selTable) loadGameHistory(); });
+
+// tự cập nhật từng phiên khi đang mở tab lịch sử
+setInterval(() => {
+  const tab = document.getElementById("tab-games");
+  if (tab && tab.style.display !== "none" && selGame && selTable) loadGameHistory();
+}, 5000);
+
+/* ---------- Init ---------- */
+(async function init() {
+  const token = getToken();
+  if (!token) { showLogin(""); return; }
+  try {
+    const res = await fetch("/api/admin/session", { headers: { "x-admin-token": token } });
+    if (res.ok) showDashboard(); else showLogin("");
+  } catch (e) { showLogin(""); }
+})();
+</script>
+</body>
+</html>
